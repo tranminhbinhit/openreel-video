@@ -3,7 +3,7 @@ import {
   Image as ImageIcon, Film, Music, Plus, Upload, Trash2,
   Square, Circle, Triangle, Star, ArrowRight, Hexagon, FileCode, AlertTriangle,
   RefreshCw, Palette, Sparkles, Video,
-  Type, Shapes, Wand2, LayoutTemplate, Zap, Shuffle,
+  Type, Shapes, Wand2, LayoutTemplate, Zap, Shuffle, LayoutGrid,
 } from "@/icons/lucide-compat";
 import {
   BACKGROUND_PRESETS,
@@ -19,6 +19,7 @@ import { AspectRatioMatchDialog } from "./dialogs/AspectRatioMatchDialog";
 import { AIGenTab } from "./AIGenTab";
 import { RecipesTab } from "./panels/RecipesTab";
 import { TemplatesTab } from "./panels/TemplatesTab";
+import { CapCutTab } from "./panels/CapCutTab";
 import {
   EffectsPanel,
   TransitionsPanel,
@@ -52,6 +53,7 @@ const formatDuration = (seconds: number): string => {
 type MediaViewMode = "large" | "small" | "list";
 type AssetsTab =
   | "media"
+  | "capcut"
   | "text"
   | "graphics"
   | "effects"
@@ -69,6 +71,11 @@ const ASSETS_TABS: ReadonlyArray<{
     value: "media",
     label: "Media",
     description: "Import footage, audio, and stills.",
+  },
+  {
+    value: "capcut",
+    label: "Cáp cứt",
+    description: "Quét folder video & âm thanh, dựng lưới song song và xuất nhanh.",
   },
   {
     value: "text",
@@ -193,6 +200,7 @@ export const TEXT_STYLE_PRESETS: ReadonlyArray<{
 
 const TAB_ICONS: Record<AssetsTab, React.ElementType> = {
   media: Video,
+  capcut: LayoutGrid,
   text: Type,
   graphics: Shapes,
   effects: Zap,
@@ -1516,6 +1524,12 @@ export const AssetsPanel: React.FC = () => {
         return (
           <div className="flex min-h-0 flex-1 flex-col border-t border-border/70 bg-background-secondary content-area-fix">
             <TemplatesTab />
+          </div>
+        );
+      case "capcut":
+        return (
+          <div className="flex min-h-0 flex-1 flex-col border-t border-border/70 bg-bg-1 mt-3">
+            <CapCutTab />
           </div>
         );
       default:
