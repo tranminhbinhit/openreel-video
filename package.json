@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @openreel/web dev",
+    "dev:app": "node -e \"const{execSync}=require('child_process');execSync('pnpm --filter @openreel/web build && pnpm --filter @openreel/desktop build:main && pnpm --filter @openreel/desktop start',{stdio:'inherit',env:{...process.env,OPENREEL_DESKTOP:'1'}})\"",
     "build:wasm": "pnpm --filter @openreel/core build:wasm",
     "build": "pnpm build:wasm && pnpm --filter @openreel/web build",
     "preview": "pnpm --filter @openreel/web preview",

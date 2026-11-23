@@ -1,4 +1,4 @@
-import type { FitMode } from "@openreel/core";
+import { getSpeedEngine, type FitMode } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 
@@ -339,6 +339,9 @@ export const buildCapCutTimeline = async ({
         timestamp: Date.now(),
         params: { clipId, speed: safeSpeed },
       });
+      if (safeSpeed !== 1) {
+        getSpeedEngine().setClipSpeed(clipId, safeSpeed, sourceSpan);
+      }
 
       await useProjectStore.getState().updateClipTransform(clipId, {
         position: cell.position,

@@ -2473,7 +2473,7 @@ export const Preview: React.FC = () => {
               cached = { video, url, lastUsed: Date.now() };
               videoElementCacheRef.current.set(cacheKey, cached);
 
-              while (videoElementCacheRef.current.size > 2) {
+              while (videoElementCacheRef.current.size > 24) {
                 evictOldestVideoElement();
               }
             }

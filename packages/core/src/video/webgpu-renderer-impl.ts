@@ -71,6 +71,7 @@ export class WebGPURenderer implements Renderer {
 
   private renderPipelineRef: GPURenderPipeline | null = null;
   private bindGroupLayoutRef: GPUBindGroupLayout | null = null;
+  private frameUniformBuffers: GPUBuffer[] = [];
 
   constructor(config: RendererConfig) {
     this._config = config;
@@ -672,6 +673,11 @@ export class WebGPURenderer implements Renderer {
     buffer.unmap();
     buffer.destroy();
 
+    for (const tempBuffer of this.frameUniformBuffers) {
+      tempBuffer.destroy();
+    }
+    this.frameUniformBuffers = [];
+
     const imageData = new ImageData(dstData, this.width, this.height);
     this.lastRenderTime = performance.now() - startTime;
 
@@ -737,16 +743,21 @@ export class WebGPURenderer implements Renderer {
       layer.borderRadius,
       layer.transform.crop,
     );
+    const uniformBuffer = this.device.createBuffer({
+      size: uniformData.byteLength,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
     this.device.queue.writeBuffer(
-      this.transformUniformBuffer,
+      uniformBuffer,
       0,
       uniformData.buffer as ArrayBuffer,
     );
+    this.frameUniformBuffers.push(uniformBuffer);
     const uniformBindGroup = this.device.createBindGroup({
       label: "Transform Uniform Bind Group",
       layout: this.transformUniformLayout,
       entries: [
-        { binding: 0, resource: { buffer: this.transformUniformBuffer } },
+        { binding: 0, resource: { buffer: uniformBuffer } },
       ],
     });
 
@@ -797,16 +808,21 @@ export class WebGPURenderer implements Renderer {
     uniformData[18] = this.width / this.height; // aspect ratio
     uniformData[19] = 0.01; // smoothness for anti-aliasing
 
+    const uniformBuffer = this.device.createBuffer({
+      size: uniformData.byteLength,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
     this.device.queue.writeBuffer(
-      this.borderRadiusUniformBuffer,
+      uniformBuffer,
       0,
       uniformData.buffer as ArrayBuffer,
     );
+    this.frameUniformBuffers.push(uniformBuffer);
     const uniformBindGroup = this.device.createBindGroup({
       label: "Border Radius Uniform Bind Group",
       layout: this.borderRadiusUniformLayout,
       entries: [
-        { binding: 0, resource: { buffer: this.borderRadiusUniformBuffer } },
+        { binding: 0, resource: { buffer: uniformBuffer } },
       ],
     });
 
