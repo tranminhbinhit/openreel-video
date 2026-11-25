@@ -150,6 +150,17 @@ contextBridge.exposeInMainWorld("openreel", {
     rotateToken: () => ipcRenderer.invoke(CHANNELS.mcpRotateToken, undefined),
     testConnection: () => ipcRenderer.invoke(CHANNELS.mcpTestConnection, undefined),
   },
+  antigravity: {
+    probe: (cliPath?: string) => ipcRenderer.invoke(CHANNELS.antigravityProbe, { cliPath }),
+    complete: (args: {
+      requestId: string;
+      cliPath?: string;
+      model?: string;
+      prompt: string;
+      jsonSchema?: string;
+    }) => ipcRenderer.invoke(CHANNELS.antigravityComplete, args),
+    cancel: (requestId: string) => ipcRenderer.invoke(CHANNELS.antigravityCancel, { requestId }),
+  },
   lifecycle: {
     // The main process asks (on window close / quit) whether there are unsaved
     // changes; the renderer answers synchronously from its dirty state.

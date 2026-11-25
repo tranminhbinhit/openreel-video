@@ -11,6 +11,7 @@ import type {
 } from "@openreel/agent";
 import { runExclusive } from "../services/agent/host-singleton";
 import { makeDirectBYOKClient, validateAIEndpoint } from "../services/agent/direct-llm-transport";
+import { makeAntigravityCLIClient } from "../services/agent/antigravity-cli-transport";
 import { EditingSession } from "../services/agent/editing-session";
 import { editingToolDefs, editingToolReadOnly, executeEditingTool, EDITING_SYSTEM } from "../services/agent/editing-tools";
 import { useAIConnectionStore } from "./ai-connection-store";
@@ -157,15 +158,24 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
 
     const { provider, model, baseUrl: inputBaseUrl, apiKey } = useAIConnectionStore.getState();
-    if (!["openai", "anthropic", "compatible"].includes(provider)) { set({ error: "Choose an API format in Settings → AI Editor." }); return; }
-    if (!model.trim()) { set({ error: "Enter a model ID in Settings → AI Editor." }); return; }
-    let baseUrl: string;
-    try { baseUrl = validateAIEndpoint(inputBaseUrl); } catch { set({ error: "Enter a valid HTTPS endpoint, or HTTP on localhost." }); return; }
-    if (provider !== "compatible" && !apiKey) {
-      set({
-        error: "Add your session API key in Settings → AI Editor before sending an edit request.",
-      });
-      return;
+    if (!["openai", "anthropic", "compatible", "antigravity-cli"].includes(provider)) { set({ error: "Choose an API format in Settings → AI Editor." }); return; }
+    const isAntigravityCli = provider === "antigravity-cli";
+    let baseUrl = inputBaseUrl.trim();
+    if (isAntigravityCli) {
+      if (!window.openreel?.antigravity) {
+        set({ error: "Antigravity CLI connection is only available in the OpenReel Desktop app." });
+        return;
+      }
+      if (!baseUrl) baseUrl = "agy";
+    } else {
+      if (!model.trim()) { set({ error: "Enter a model ID in Settings → AI Editor." }); return; }
+      try { baseUrl = validateAIEndpoint(inputBaseUrl); } catch { set({ error: "Enter a valid HTTPS endpoint, or HTTP on localhost." }); return; }
+      if (provider !== "compatible" && !apiKey) {
+        set({
+          error: "Add your session API key in Settings → AI Editor before sending an edit request.",
+        });
+        return;
+      }
     }
 
     const active = get();
@@ -259,13 +269,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     const host = new EditingSession(controller.signal);
     let llm;
-    try { llm = makeDirectBYOKClient({
-      provider,
-      model,
-      baseUrl,
-      apiKey,
-      signal: controller.signal,
-    }); } catch (error) {
+    try {
+      llm = isAntigravityCli
+        ? makeAntigravityCLIClient({
+            cliPath: baseUrl,
+            model,
+            signal: controller.signal,
+          })
+        : makeDirectBYOKClient({
+            provider,
+            model,
+            baseUrl,
+            apiKey,
+            signal: controller.signal,
+          });
+    } catch (error) {
       set({ status: "error", error: error instanceof Error ? error.message : "Invalid connection settings", abortController: null });
       return;
     }

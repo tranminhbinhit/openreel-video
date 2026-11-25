@@ -49,4 +49,7 @@ export const CHANNELS = {
   mcpGetStatus: "openreel:mcp:getStatus",
   mcpRotateToken: "openreel:mcp:rotateToken",
   mcpTestConnection: "openreel:mcp:testConnection",
+  antigravityProbe: "openreel:antigravity:probe",
+  antigravityComplete: "openreel:antigravity:complete",
+  antigravityCancel: "openreel:antigravity:cancel",
 } as const;

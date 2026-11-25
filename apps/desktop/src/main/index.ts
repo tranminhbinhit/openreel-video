@@ -53,6 +53,12 @@ import {
   probeAudioStreams,
 } from "./ipc/media";
 import { fetchUrl } from "./ipc/fetch-url";
+import {
+  probeAntigravityCli,
+  completeAntigravityCli,
+  cancelAntigravityCli,
+  cancelAllAntigravityRequests,
+} from "./ipc/antigravity";
 import { probeRiggingBackend, rigHumanoidModel } from "./sidecar/rigging-backend";
 import { disposeAuroraClient } from "./aurora/client";
 import {
@@ -78,6 +84,9 @@ import {
   rigHumanoidModelResultSchema,
   cloudFetchArgsSchema,
   windowControlArgsSchema,
+  antigravityProbeArgsSchema,
+  antigravityCompleteArgsSchema,
+  antigravityCancelArgsSchema,
 } from "../shared/ipc-contract";
 import type {
   AuroraPreviewSessionStartArgs,
@@ -258,6 +267,9 @@ app.whenReady().then(() => {
   handle(CHANNELS.mcpGetStatus, z.undefined(), () => getMcpStatus());
   handle(CHANNELS.mcpRotateToken, z.undefined(), () => rotateMcpToken());
   handle(CHANNELS.mcpTestConnection, z.undefined(), () => testMcpConnection());
+  handle(CHANNELS.antigravityProbe, antigravityProbeArgsSchema, probeAntigravityCli);
+  handle(CHANNELS.antigravityComplete, antigravityCompleteArgsSchema, completeAntigravityCli);
+  handle(CHANNELS.antigravityCancel, antigravityCancelArgsSchema, cancelAntigravityCli);
   createWindow();
   initAutoUpdater();
   startMcpServer().catch((error) =>
@@ -308,5 +320,6 @@ app.on("before-quit", () => {
 app.on("will-quit", () => {
   disposeAuroraClient();
   cancelAllExports();
+  cancelAllAntigravityRequests();
   void stopMcpServer();
 });

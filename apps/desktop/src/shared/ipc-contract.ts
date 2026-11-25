@@ -283,3 +283,19 @@ export const audioStreamInfoSchema = z.object({
   language: z.string().optional(),
 });
 export type AudioStreamInfo = z.infer<typeof audioStreamInfoSchema>;
+
+export const antigravityProbeArgsSchema = z.object({
+  cliPath: z.string().max(512).optional(),
+});
+
+export const antigravityCompleteArgsSchema = z.object({
+  requestId: z.string().min(1).max(128),
+  cliPath: z.string().max(512).optional(),
+  model: z.string().max(256).optional(),
+  prompt: z.string().min(1),
+  jsonSchema: z.string().optional(),
+});
+
+export const antigravityCancelArgsSchema = z.object({
+  requestId: z.string().min(1).max(128),
+});

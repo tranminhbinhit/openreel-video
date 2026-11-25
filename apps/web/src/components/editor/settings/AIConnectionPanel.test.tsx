@@ -26,4 +26,11 @@ describe("AI settings session connections", () => {
     expect(useAIConnectionStore.getState().apiKey).toBe("");
     expect(saved).not.toHaveBeenCalled();
   });
+  it("supports selecting Antigravity CLI without requiring an API key", () => {
+    render(<AIConnectionPanel />);
+    fireEvent.change(screen.getByLabelText("AI provider"), { target: { value: "antigravity-cli" } });
+    expect(useAIConnectionStore.getState()).toMatchObject({ provider: "antigravity-cli", baseUrl: "agy", model: "", apiKey: "" });
+    expect(screen.queryByLabelText("Session API key")).toBeNull();
+    expect(screen.getByLabelText("Antigravity CLI path")).toHaveValue("agy");
+  });
 });

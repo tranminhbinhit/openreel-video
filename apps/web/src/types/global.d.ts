@@ -274,6 +274,25 @@ declare global {
         rotateToken(): Promise<OpenReelMcpStatus>;
         testConnection(): Promise<{ ok: boolean; message?: string; toolCount?: number }>;
       };
+      antigravity?: {
+        probe(cliPath?: string): Promise<{
+          available: boolean;
+          cliPath: string;
+          models: Array<{ id: string; label: string }>;
+          error?: string;
+        }>;
+        complete(args: {
+          requestId: string;
+          cliPath?: string;
+          model?: string;
+          prompt: string;
+          jsonSchema?: string;
+        }): Promise<{
+          response: string;
+          usage?: { inputTokens: number; outputTokens: number };
+        }>;
+        cancel(requestId: string): Promise<void>;
+      };
       media: {
         generateProxy(args: { srcPath: string; preset: "low" | "medium" | "high" }): Promise<{ outPath: string }>;
         transcode(args: {
