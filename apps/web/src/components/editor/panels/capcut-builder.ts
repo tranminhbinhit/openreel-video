@@ -87,15 +87,28 @@ export interface CropRect {
   height: number;
 }
 
+export interface CropMargins {
+  /** Fraction of source height to cut from top (0 to 0.45) */
+  top: number;
+  /** Fraction of source height to cut from bottom (0 to 0.45) */
+  bottom: number;
+  /** Fraction of source width to cut from left (0 to 0.45) */
+  left: number;
+  /** Fraction of source width to cut from right (0 to 0.45) */
+  right: number;
+}
+
 /**
- * Computes a centered normalized crop rectangle so that the visible source
- * region matches the target cell's aspect ratio without stretching or squishing.
+ * Computes a normalized crop rectangle so that the visible source region
+ * matches the target cell's aspect ratio without stretching or squishing,
+ * while safely trimming user-defined margins (e.g. to eliminate watermarks/logos).
  */
 export const computeCoverCrop = (
   sourceWidth: number,
   sourceHeight: number,
   targetWidth: number,
   targetHeight: number,
+  margins?: Partial<CropMargins>,
 ): CropRect => {
   if (
     sourceWidth <= 0 ||
@@ -106,29 +119,42 @@ export const computeCoverCrop = (
     return { x: 0, y: 0, width: 1, height: 1 };
   }
 
-  const sourceAspect = sourceWidth / sourceHeight;
+  const safeTop = Math.max(0, Math.min(0.45, margins?.top ?? 0));
+  const safeBottom = Math.max(0, Math.min(0.45, margins?.bottom ?? 0));
+  const safeLeft = Math.max(0, Math.min(0.45, margins?.left ?? 0));
+  const safeRight = Math.max(0, Math.min(0.45, margins?.right ?? 0));
+
+  const availableW = Math.max(0.1, 1 - safeLeft - safeRight);
+  const availableH = Math.max(0.1, 1 - safeTop - safeBottom);
+
+  const effectiveSourceWidth = sourceWidth * availableW;
+  const effectiveSourceHeight = sourceHeight * availableH;
+
+  const sourceAspect = effectiveSourceWidth / effectiveSourceHeight;
   const targetAspect = targetWidth / targetHeight;
 
-  if (Math.abs(sourceAspect - targetAspect) < 0.001) {
-    return { x: 0, y: 0, width: 1, height: 1 };
-  }
+  let regionCropW = availableW;
+  let regionCropH = availableH;
+  let regionCropX = safeLeft;
+  let regionCropY = safeTop;
 
   if (sourceAspect > targetAspect) {
-    const width = targetAspect / sourceAspect;
-    return {
-      x: (1 - width) / 2,
-      y: 0,
-      width,
-      height: 1,
-    };
+    // Usable area is wider than target cell: crop width from usable region center
+    const fitW = targetAspect / sourceAspect;
+    regionCropW = availableW * fitW;
+    regionCropX = safeLeft + (availableW - regionCropW) / 2;
+  } else if (sourceAspect < targetAspect) {
+    // Usable area is taller than target cell: crop height from usable region center
+    const fitH = sourceAspect / targetAspect;
+    regionCropH = availableH * fitH;
+    regionCropY = safeTop + (availableH - regionCropH) / 2;
   }
 
-  const height = sourceAspect / targetAspect;
   return {
-    x: 0,
-    y: (1 - height) / 2,
-    width: 1,
-    height,
+    x: Math.max(0, Math.min(1, regionCropX)),
+    y: Math.max(0, Math.min(1, regionCropY)),
+    width: Math.max(0.01, Math.min(1, regionCropW)),
+    height: Math.max(0.01, Math.min(1, regionCropH)),
   };
 };
 
@@ -188,11 +214,12 @@ export const computeGridLayout = (
 
 export interface BuildCapCutTimelineOptions {
   videoFiles: readonly File[];
-  audioFile: File | null;
+  audioFile?: File | null;
   videoCount: number;
   durationSeconds: number;
   speed: number;
   muteVideoAudio: boolean;
+  cropMargins?: CropMargins;
   onProgress?: (message: string) => void;
 }
 
@@ -246,6 +273,7 @@ export const buildCapCutTimeline = async ({
   durationSeconds,
   speed,
   muteVideoAudio,
+  cropMargins,
   onProgress,
 }: BuildCapCutTimelineOptions): Promise<BuildCapCutTimelineResult> => {
   if (videoFiles.length === 0) {
@@ -306,6 +334,7 @@ export const buildCapCutTimeline = async ({
       sourceHeight,
       cell.scale.x * canvasWidth,
       cell.scale.y * canvasHeight,
+      cropMargins,
     );
     let cursor = 0;
     let safety = 0;

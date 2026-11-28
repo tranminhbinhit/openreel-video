@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "vercel-build": "pnpm --filter @openreel/core build:wasm && pnpm build",
     "preview": "vite preview",
     "deploy": "wrangler pages deploy dist --project-name=openreel",
     "deploy:preview": "wrangler pages deploy dist --project-name=openreel --branch=preview",

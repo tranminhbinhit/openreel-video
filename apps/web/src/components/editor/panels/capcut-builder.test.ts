@@ -88,4 +88,31 @@ describe("capcut-builder", () => {
       height: 1,
     });
   });
+
+  it("trims margins to remove watermarks while maintaining proper aspect cover fit", () => {
+    // 16:9 video (1920x1080) into 16:9 cell (1920x1080) with top 10% watermark cut
+    const topTrimmed = computeCoverCrop(1920, 1080, 1920, 1080, { top: 0.1 });
+    expect(topTrimmed.y).toBeCloseTo(0.1, 5);
+    expect(topTrimmed.y + topTrimmed.height).toBeCloseTo(1, 5);
+    // Aspect ratio preserved: 16:9
+    expect((topTrimmed.width * 1920) / (topTrimmed.height * 1080)).toBeCloseTo(16 / 9, 4);
+
+    // Bottom 15% watermark cut (TikTok/CapCut bottom logo)
+    const bottomTrimmed = computeCoverCrop(1920, 1080, 1920, 1080, { bottom: 0.15 });
+    expect(bottomTrimmed.y).toBe(0);
+    expect(bottomTrimmed.y + bottomTrimmed.height).toBeCloseTo(0.85, 5);
+    expect((bottomTrimmed.width * 1920) / (bottomTrimmed.height * 1080)).toBeCloseTo(16 / 9, 4);
+
+    // 4-side uniform crop 5% to remove corner watermarks
+    const uniformTrimmed = computeCoverCrop(1920, 1080, 1920, 1080, {
+      top: 0.05,
+      bottom: 0.05,
+      left: 0.05,
+      right: 0.05,
+    });
+    expect(uniformTrimmed.x).toBeCloseTo(0.05, 5);
+    expect(uniformTrimmed.y).toBeCloseTo(0.05, 5);
+    expect(uniformTrimmed.width).toBeCloseTo(0.9, 5);
+    expect(uniformTrimmed.height).toBeCloseTo(0.9, 5);
+  });
 });

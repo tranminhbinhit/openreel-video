@@ -7,6 +7,8 @@ import {
   Download,
   Play,
   Loader2,
+  Crop,
+  RotateCcw,
 } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../../stores/project-store";
 import { useUIStore } from "../../../stores/ui-store";
@@ -17,9 +19,18 @@ import {
   isAudioFile,
   isVideoFile,
   pickRandomAudio,
+  type CropMargins,
 } from "./capcut-builder";
 
-const SPEED_PRESETS = [0.5, 1, 1.5, 2];
+const SPEED_PRESETS = [0.5, 1, 1.2, 1.5, 2];
+
+const WATERMARK_PRESETS = [
+  { label: "Logo Trên (10%)", top: 10, bottom: 0, left: 0, right: 0 },
+  { label: "Gốc (0%)", top: 0, bottom: 0, left: 0, right: 0 },
+  { label: "4 Viền (5%)", top: 5, bottom: 5, left: 5, right: 5 },
+  { label: "Logo Dưới (12%)", top: 0, bottom: 12, left: 0, right: 0 },
+  { label: "Trên & Dưới (10%)", top: 10, bottom: 10, left: 0, right: 0 },
+];
 
 interface ScannedFolder {
   folderName: string;
@@ -71,10 +82,32 @@ export const CapCutTab: React.FC = () => {
   const [audioFolder, setAudioFolder] = useState<ScannedFolder | null>(null);
   const [selectedAudio, setSelectedAudio] = useState<File | null>(null);
 
-  const [videoCount, setVideoCount] = useState<number>(4);
-  const [durationSeconds, setDurationSeconds] = useState<number>(10);
-  const [speed, setSpeed] = useState<number>(1);
+  const [videoCount, setVideoCount] = useState<number>(6);
+  const [durationSeconds, setDurationSeconds] = useState<number>(30);
+  const [speed, setSpeed] = useState<number>(1.2);
   const [muteVideoAudio, setMuteVideoAudio] = useState<boolean>(true);
+
+  // Cắt khung hình để loại bỏ watermark/logo (mặc định cắt trên 10%)
+  const [cropTop, setCropTop] = useState<number>(10);
+  const [cropBottom, setCropBottom] = useState<number>(0);
+  const [cropLeft, setCropLeft] = useState<number>(0);
+  const [cropRight, setCropRight] = useState<number>(0);
+
+  const cropMargins = useMemo<CropMargins>(
+    () => ({
+      top: cropTop / 100,
+      bottom: cropBottom / 100,
+      left: cropLeft / 100,
+      right: cropRight / 100,
+    }),
+    [cropTop, cropBottom, cropLeft, cropRight],
+  );
+
+  const hasCropping =
+    cropTop > 0 || cropBottom > 0 || cropLeft > 0 || cropRight > 0;
+
+  const isDefaultCrop =
+    cropTop === 10 && cropBottom === 0 && cropLeft === 0 && cropRight === 0;
 
   const [isBuilding, setIsBuilding] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
@@ -182,6 +215,7 @@ export const CapCutTab: React.FC = () => {
         durationSeconds,
         speed,
         muteVideoAudio,
+        cropMargins: hasCropping ? cropMargins : undefined,
         onProgress: setStatusMessage,
       });
 
@@ -388,6 +422,189 @@ export const CapCutTab: React.FC = () => {
           />
           Tắt âm thanh gốc của các video
         </label>
+      </div>
+
+      {/* 4. Cắt khung hình & Xóa Watermark */}
+      <div className="rounded-lg border border-border bg-bg p-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-fg flex items-center gap-1.5">
+            <Crop size={14} className="text-accent" />
+            Cắt khung hình (Xóa Watermark)
+          </span>
+          {!isDefaultCrop && (
+            <button
+              type="button"
+              disabled={isBuilding}
+              onClick={() => {
+                setCropTop(10);
+                setCropBottom(0);
+                setCropLeft(0);
+                setCropRight(0);
+              }}
+              title="Đặt lại về mặc định (cắt trên 10%)"
+              className="flex items-center gap-1 text-[11px] text-accent hover:underline"
+            >
+              <RotateCcw size={11} />
+              Mặc định
+            </button>
+          )}
+        </div>
+
+        {/* Nút preset cắt nhanh */}
+        <div className="flex flex-wrap gap-1.5">
+          {WATERMARK_PRESETS.map((p) => {
+            const isActive =
+              cropTop === p.top &&
+              cropBottom === p.bottom &&
+              cropLeft === p.left &&
+              cropRight === p.right;
+            return (
+              <button
+                key={p.label}
+                type="button"
+                disabled={isBuilding}
+                onClick={() => {
+                  setCropTop(p.top);
+                  setCropBottom(p.bottom);
+                  setCropLeft(p.left);
+                  setCropRight(p.right);
+                }}
+                className={`rounded px-2 py-1 text-[10px] font-medium border transition-colors ${
+                  isActive
+                    ? "border-accent bg-selected text-accent"
+                    : "border-border bg-bg-2 text-fg-2 hover:text-fg"
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 4 ô điều chỉnh theo % */}
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label className="text-[11px] text-fg-2">Cắt trên (Top %)</label>
+              <span className="text-[10px] font-mono text-accent">{cropTop}%</span>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={45}
+              step={1}
+              value={cropTop}
+              disabled={isBuilding}
+              onChange={(e) =>
+                setCropTop(Math.max(0, Math.min(45, Number(e.target.value) || 0)))
+              }
+              className="w-full rounded-md border border-border bg-bg-2 px-2.5 py-1 text-xs text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label className="text-[11px] text-fg-2">Cắt dưới (Bottom %)</label>
+              <span className="text-[10px] font-mono text-accent">{cropBottom}%</span>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={45}
+              step={1}
+              value={cropBottom}
+              disabled={isBuilding}
+              onChange={(e) =>
+                setCropBottom(Math.max(0, Math.min(45, Number(e.target.value) || 0)))
+              }
+              className="w-full rounded-md border border-border bg-bg-2 px-2.5 py-1 text-xs text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label className="text-[11px] text-fg-2">Cắt trái (Left %)</label>
+              <span className="text-[10px] font-mono text-accent">{cropLeft}%</span>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={45}
+              step={1}
+              value={cropLeft}
+              disabled={isBuilding}
+              onChange={(e) =>
+                setCropLeft(Math.max(0, Math.min(45, Number(e.target.value) || 0)))
+              }
+              className="w-full rounded-md border border-border bg-bg-2 px-2.5 py-1 text-xs text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label className="text-[11px] text-fg-2">Cắt phải (Right %)</label>
+              <span className="text-[10px] font-mono text-accent">{cropRight}%</span>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={45}
+              step={1}
+              value={cropRight}
+              disabled={isBuilding}
+              onChange={(e) =>
+                setCropRight(Math.max(0, Math.min(45, Number(e.target.value) || 0)))
+              }
+              className="w-full rounded-md border border-border bg-bg-2 px-2.5 py-1 text-xs text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Khung mô phỏng trực quan vết cắt watermark */}
+        <div className="rounded border border-border bg-bg-2 p-2 flex flex-col items-center justify-center gap-1.5">
+          <div className="relative w-44 h-24 border border-dashed border-red-500/40 bg-red-500/10 rounded flex items-center justify-center overflow-hidden">
+            {/* Vùng giữ lại */}
+            <div
+              className="absolute border border-accent bg-accent/25 rounded-[2px] flex items-center justify-center transition-all duration-150"
+              style={{
+                top: `${cropTop}%`,
+                bottom: `${cropBottom}%`,
+                left: `${cropLeft}%`,
+                right: `${cropRight}%`,
+              }}
+            >
+              <span className="text-[9px] font-semibold text-accent select-none">
+                Khung giữ lại
+              </span>
+            </div>
+            {/* Nhãn watermark bị loại bỏ */}
+            {cropTop > 0 && (
+              <span className="absolute top-0.5 text-[8px] font-mono text-red-400 select-none">
+                Cắt trên -{cropTop}%
+              </span>
+            )}
+            {cropBottom > 0 && (
+              <span className="absolute bottom-0.5 text-[8px] font-mono text-red-400 select-none">
+                Cắt dưới -{cropBottom}%
+              </span>
+            )}
+            {cropLeft > 0 && (
+              <span className="absolute left-0.5 text-[8px] font-mono text-red-400 select-none">
+                -{cropLeft}%
+              </span>
+            )}
+            {cropRight > 0 && (
+              <span className="absolute right-0.5 text-[8px] font-mono text-red-400 select-none">
+                -{cropRight}%
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] text-fg-muted">
+            {hasCropping
+              ? "Vùng màu đỏ sẽ bị loại bỏ để che watermark/logo."
+              : "Hiển thị 100% khung hình video gốc (chưa cắt)."}
+          </span>
+        </div>
       </div>
 
       {/* 4. Xem trước bố cục lưới song song */}
